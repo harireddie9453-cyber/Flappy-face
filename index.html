@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body{
+  margin:0;
+  overflow:hidden;
+  background:green;
+}
+h2{
+  color:white;
+  text-align:center;
+  margin:10px 0;
+}
+canvas{
+  display:block;
+  background:white;
+}
+</style>
+</head>
+<body>
+
+<h2>Flappy Face 😆</h2>
+<canvas id="game"></canvas>
+
+<script>
+const c = document.getElementById("game");
+const x = c.getContext("2d");
+
+c.width = window.innerWidth;
+c.height = window.innerHeight - 60; // space for title
+
+let img = new Image();
+img.src = "face.png";
+
+/* AUDIO */
+let bgMusic = new Audio("music.mp3");
+let overVoice = new Audio("over.mp3");
+bgMusic.loop = true;
+bgMusic.volume = 0.5;
+
+let musicStarted = false;
+
+/* GAME VARIABLES */
+let y = c.height/2;
+let velocity = 0;
+let gravity = 0.5;
+let size = 60;
+let xPos = 120;
+
+let pipes = [];
+let score = 0;
+let gameOver = false;
+
+let gap = 250;
+let pipeWidth = 80;
+
+/* TAP CONTROL */
+document.onclick = () => {
+
+  if(!musicStarted){
+    bgMusic.play();
+    musicStarted = true;
+  }
+
+  if(gameOver){
+    location.reload();
+  }else{
+    velocity = -8;
+  }
+};
+
+/* PIPE SPAWN */
+setInterval(()=>{
+  if(!gameOver){
+    let minTop = 50;
+    let maxTop = c.height - gap - 50;
+    let topHeight = Math.random() * (maxTop - minTop) + minTop;
+
+    pipes.push({
+      x: c.width,
+      top: topHeight,
+      passed:false
+    });
+  }
+},2000);
+
+/* GAME LOOP */
+function draw(){
+
+  if(gameOver) return;
+
+  x.clearRect(0,0,c.width,c.height);
+
+  velocity += gravity;
+  y += velocity;
+
+  /* DRAW FACE */
+  x.drawImage(img, xPos, y, size, size);
+
+  /* DRAW PIPES */
+  pipes.forEach(p=>{
+
+    p.x -= 2.5;
+
+    x.fillStyle = "yellow";
+
+    // TOP PIPE
+    x.fillRect(p.x, 0, pipeWidth, p.top);
+
+    // BOTTOM PIPE (GROUND STYLE)
+    x.fillRect(p.x, p.top + gap, pipeWidth, c.height);
+
+    // COLLISION
+    if(
+      xPos < p.x + pipeWidth &&
+      xPos + size > p.x &&
+      (y < p.top || y + size > p.top + gap)
+    ){
+      gameOver = true;
+      bgMusic.pause();
+      overVoice.play();
+      setTimeout(()=>alert("Score: "+score),100);
+    }
+
+    // SCORE
+    if(p.x + pipeWidth < xPos && !p.passed){
+      score++;
+      p.passed = true;
+    }
+
+  });
+
+  // GROUND COLLISION
+  if(y + size > c.height){
+    gameOver = true;
+    bgMusic.pause();
+    overVoice.play();
+    setTimeout(()=>alert("Score: "+score),100);
+  }
+
+  /* SCORE TEXT */
+  x.fillStyle = "black";
+  x.font = "22px Arial";
+  x.fillText("Score: " + score, 20, 40);
+
+  requestAnimationFrame(draw);
+}
+
+draw();
+</script>
+</body>
+</html>
